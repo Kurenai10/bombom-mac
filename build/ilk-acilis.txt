@@ -1,0 +1,8 @@
+BOMBOM - İLK AÇILIŞ
+
+1. Bombom simgesini yanındaki Applications klasörüne sürükle.
+2. Uygulamalar klasöründen Bombom'a çift tıkla.
+3. Mac "Apple doğrulayamadı" derse Bitti'ye bas. Sonra:
+   Sistem Ayarları > Gizlilik ve Güvenlik > en altta "Yine de Aç".
+   Bu yalnızca ilk açılışta gerekir.
+4. M serisi Mac "Rosetta" yüklemek isterse Yükle'ye bas.

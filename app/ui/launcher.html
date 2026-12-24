@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>Bombom</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="launcher.js"></script>
+</head>
+<body class="launcher">
+  <main>
+    <h1>Bombom</h1>
+    <form id="form">
+      <label>Kullanıcı adı <input id="username" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <label>Şifre <input id="password" type="password" required></label>
+      <label class="check"><input id="save" type="checkbox" checked> Hesabı kaydet</label>
+      <button class="primary" id="login">Giriş yap</button>
+    </form>
+    <form id="serverForm" hidden>
+      <p><strong id="who"></strong> olarak giriş yapıldı.</p>
+      <label>Sunucu <select id="server"></select></label>
+      <button class="primary" id="play">Oyuna gir</button>
+      <button type="button" id="back">Başka hesap</button>
+    </form>
+    <p id="message" role="alert"></p>
+  </main>
+  <section>
+    <h2>Kayıtlı hesaplar</h2>
+    <ul id="accounts"></ul>
+    <p id="empty">Henüz kayıtlı hesap yok. Giriş yaparken “Hesabı kaydet” işaretliyse burada görünür.</p>
+  </section>
+</body>
+</html>
