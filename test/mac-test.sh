@@ -10,7 +10,7 @@ fi
 hdiutil imageinfo dist/Bombom.dmg | grep -E "Format|Class" 
 # Çift tıklamadaki gibi: seçenek vermeden bağla.
 open -W dist/Bombom.dmg; sleep 4
-V=/Volumes/BOMBOM; mount | grep -i bombom; ls -la "$V" || { echo "HATA: DMG açılmadı"; exit 1; }
+V=$(ls -d /Volumes/BOMBOM /Volumes/Bombom 2>/dev/null | head -1); mount | grep -i bombom; ls -la "$V" || { echo "HATA: DMG açılmadı"; exit 1; }
 rm -rf /Applications/Bombom.app; ditto "$V/Bombom.app" /Applications/Bombom.app || exit 1
 screencapture -x "$OUT/dmg.png"
 hdiutil detach "$V"

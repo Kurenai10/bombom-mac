@@ -1,0 +1,39 @@
+name: DMG denemesi
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  uret:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release download v1.1.0 -p Bombom.dmg -D dist
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - run: bash build/dmg-mac.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: Bombom-dmg, path: out/Bombom.dmg, compression-level: 0 }
+  dene:
+    needs: uret
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-14, macos-15, macos-15-intel, macos-26] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release download v1.1.0 -p Bombom.dmg -D eski
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: Bombom-dmg, path: dist }
+      - name: eski
+        continue-on-error: true
+        run: bash test/karantina.sh eski/Bombom.dmg eski
+      - name: yeni
+        run: cp dist/Bombom.dmg yeni.dmg && bash test/karantina.sh yeni.dmg yeni
+      - name: uygulama
+        if: always()
+        run: bash test/mac-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "dene-${{ matrix.os }}", path: test-out/*.* }
