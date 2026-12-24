@@ -34,7 +34,8 @@ Bombom 337 (337.com Türkiye) için sade bir Mac launcher'ı. Hem Intel hem Appl
 | Yol | İçerik |
 |---|---|
 | `app/` | Uygulamanın kodu (Electron 10.4.7) |
-| `build/dmg_yap.py` | Windows'ta `dist/Bombom.dmg` üretir. Python ve Pillow ister. |
+| `build/dmg_yap.py` | Windows'ta ham `dist/Bombom.dmg` üretir. Python ve Pillow ister. Bu haliyle dağıtma: Mac'te çift tıklayınca pencere açmaz. |
+| `build/dmg-mac.sh` | Mac'te ham DMG'den dağıtılacak standart `out/Bombom.dmg` dosyasını üretir. |
 | `test/` | Sahte sunucuyla uçtan uca test. GitHub Actions'taki **Mac testi** bunu iki Mac türünde çalıştırır. |
 
 `dmg_yap.py` şu iki dosyayı `indirilenler/` klasöründe arar ve özetlerini doğrular:
