@@ -17,7 +17,11 @@ hdiutil detach "$V"
 plutil -lint /Applications/Bombom.app/Contents/Info.plist
 
 echo "== Uygulamayı aç"
-open /Applications/Bombom.app; sleep 15
+open /Applications/Bombom.app
+# M serisinde ilk açılışta Rosetta çevirisi sürer; pencerenin çizilmesini bekle.
+t=0; until pgrep -f "Bombom.app.*Helper \(Renderer\)" >/dev/null || [ $t -ge 90 ]; do sleep 1; t=$((t+1)); done
+echo "pencere süreci: ${t} sn"; [ $t -lt 90 ] || fail=1
+sleep 6
 if pgrep -fl "Bombom.app/Contents/MacOS/Electron"; then echo "OK   uygulama açık kaldı"; else echo "HATA uygulama kapandı"; fail=1; fi
 pgrep -fl "Bombom.app.*Helper" | cut -c1-120
 screencapture -x "$OUT/uygulama.png"

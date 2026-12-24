@@ -42,10 +42,13 @@ const server = http.createServer((req, res) => {
     } else if (u.pathname === '/game') {
       gamePages += 1;
       res.setHeader('Content-Type', 'text/html');
-      res.end('<body style="margin:0;background:red"><script>onbeforeunload=()=>"x"</script><embed src="/Loading.swf" type="application/x-shockwave-flash" wmode="direct" width="100%" height="100%"></body>');
+      res.end(`<body style="margin:0;background:red"><script>onbeforeunload=()=>"x"</script><script>rapor=(s)=>{window.surucu=s}</script><embed src="/${u.searchParams.get('s') === '50233' && gamePages > 3 ? 'stage3d' : 'Loading'}.swf" type="application/x-shockwave-flash" allowscriptaccess="always" wmode="direct" width="100%" height="100%"></body>`);
     } else if (u.pathname === '/Loading.swf') {
       res.setHeader('Content-Type', 'application/x-shockwave-flash');
       res.end(swf);
+    } else if (u.pathname === '/stage3d.swf') {
+      res.setHeader('Content-Type', 'application/x-shockwave-flash');
+      res.end(fs.readFileSync(path.join(__dirname, 'stage3d.swf')));
     } else { res.statusCode = 404; res.end(); }
   });
 });
@@ -103,13 +106,27 @@ async function run() {
   await until('Yenile: oturum bitmiş, yeniden giriş', () => gamePages > before && logins === 2);
   g.setContentSize(900, 700); await sleep(300);
   const b = g.getBrowserView().getBounds();
-  log.push(`${b.y === 40 && b.width === 900 && b.height === 660 ? 'OK  ' : 'HATA'} boyutlandırma ${JSON.stringify(b)}`);
+  const [w, h] = g.getContentSize(); // küçük ekranda Mac pencereyi ekrana sığdırır
+  log.push(`${b.y === 40 && b.width === w && b.height === h - 40 && w === 900 ? 'OK  ' : 'HATA'} boyutlandırma ${JSON.stringify(b)}`);
   g.close();
   await until('pencere kapanınca oyun da kapanır', () => !find('bar.html'));
   await js(l, "document.querySelector('#accounts button').click()");
   await until('kayıtlı hesap: son sunucu seçili', () => js(l, "!document.getElementById('serverForm').hidden && document.getElementById('server').value==='50233'"));
   await js(l, "document.getElementById('play').click()");
   await until('kayıtlı hesapla giriş', () => find('bar.html') && logins === 3);
+  g = find('bar.html');
+  const gwc = g.getBrowserView().webContents;
+  await until('Stage3D başladı', async () => {
+    const info = await gwc.executeJavaScript('window.surucu', true);
+    if (info) log.push(`     sürücü: ${info}`);
+    return info && !info.startsWith('HATA');
+  });
+  await until('Stage3D gerçekten çiziyor (mavi)', async () => {
+    const img = await gwc.capturePage();
+    fs.writeFileSync(path.join(out, 'stage3d.png'), img.toPNG());
+    const p = img.toBitmap(); const i = (100 * img.getSize().width + 100) * 4;
+    return p[i] > 200 && p[i + 1] < 60 && p[i + 2] < 60;
+  });
   dialog.showMessageBox = async () => ({ response: 0 });
   await js(l, "document.querySelectorAll('#accounts button')[1].click()");
   await until('hesap silindi', () => js(l, "document.querySelectorAll('#accounts li').length===0 && !document.getElementById('empty').hidden"));
