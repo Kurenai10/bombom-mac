@@ -25,7 +25,8 @@ if (fs.existsSync(flash)) app.commandLine.appendSwitch('ppapi-flash-path', flash
   ['disable-features', 'VizDisplayCompositor,BlockInsecurePrivateNetworkRequests'],
 ].forEach((s) => app.commandLine.appendSwitch(...s));
 
-let launcher = null;
+const launchers = new Set();
+const pending = new Map(); // launcher -> giriş yapmış, sunucu seçmeyi bekleyen hesap
 const games = new Map(); // kullanıcı adı -> oyun
 
 const preload = path.join(__dirname, 'preload.js');
@@ -47,18 +48,35 @@ const host = (url) => {
   }
 };
 
-function showLauncher() {
-  if (launcher) {
-    launcher.show();
-    launcher.focus();
-    return;
-  }
-  launcher = new BrowserWindow({
+// Her çağrı ayrı bir launcher açar; her birinden farklı bir hesaba girilebilir.
+function openLauncher() {
+  const win = new BrowserWindow({
     width: 860, height: 560, resizable: false, maximizable: false, fullscreenable: false,
     title: 'Bombom', backgroundColor: '#14213d', webPreferences: prefs({ preload }),
   });
-  launcher.on('closed', () => { launcher = null; });
-  launcher.loadFile(path.join(__dirname, 'ui', 'launcher.html'));
+  const last = [...launchers].pop();
+  if (last) {
+    const [x, y] = last.getPosition();
+    win.setPosition(x + 30, y + 30);
+  }
+  const { id } = win.webContents;
+  launchers.add(win);
+  win.on('closed', () => {
+    launchers.delete(win);
+    pending.delete(id);
+  });
+  win.loadFile(path.join(__dirname, 'ui', 'launcher.html'));
+}
+
+// Dock simgesi: açık launcher varsa öne getirir, yoksa yenisini açar.
+function showLauncher() {
+  const win = [...launchers].pop();
+  if (!win) {
+    openLauncher();
+    return;
+  }
+  win.show();
+  win.focus();
 }
 
 // Önce açık oturumu dener, süresi dolmuşsa yeniden giriş yapar.
@@ -153,8 +171,6 @@ const handle = (name, fn) => ipcMain.handle(name, async (event, ...args) => {
   }
 });
 
-let pending = null; // giriş yapmış, sunucu seçmeyi bekleyen hesap
-
 const checkNotOpen = (username) => {
   const open = games.get(username.toLowerCase());
   if (!open) return;
@@ -171,11 +187,11 @@ handle('login', async (e, { username, password, save }) => {
   if (save) store.save(username, password);
   const servers = await api.servers(account.cookies);
   const known = store.list().find((a) => a.username.toLowerCase() === username.toLowerCase());
-  pending = account;
+  pending.set(e.sender.id, account);
   return { servers, lastServer: known ? known.serverId : null };
 });
 handle('remove', async (e, username) => {
-  const { response } = await dialog.showMessageBox(launcher, {
+  const { response } = await dialog.showMessageBox(BrowserWindow.fromWebContents(e.sender), {
     type: 'question', message: `${username} kayıtlı hesaplardan silinsin mi?`,
     buttons: ['Sil', 'Vazgeç'], defaultId: 1, cancelId: 1,
   });
@@ -183,14 +199,18 @@ handle('remove', async (e, username) => {
   return store.list();
 });
 handle('play', async (e, { serverId, serverName }) => {
-  if (!pending) throw new Error('Önce giriş yap.');
-  checkNotOpen(pending.username);
-  const game = { ...pending, serverId, serverName };
+  const account = pending.get(e.sender.id);
+  if (!account) throw new Error('Önce giriş yap.');
+  checkNotOpen(account.username);
+  const game = { ...account, serverId, serverName };
   const url = await freshUrl(game);
   store.setServer(game.username, serverId);
-  pending = null;
+  // Aynı hesap bu sırada başka launcher'dan açılmış olabilir.
+  checkNotOpen(game.username);
+  pending.delete(e.sender.id);
   openGame(game, url);
 });
+handle('new-launcher', openLauncher);
 ipcMain.on('refresh', (e) => refresh([...games.values()].find((g) => g.win.webContents === e.sender)));
 
 function buildMenu() {
@@ -198,7 +218,7 @@ function buildMenu() {
     {
       label: 'Bombom',
       submenu: [
-        { label: 'Hesaplar', accelerator: 'CmdOrCtrl+N', click: showLauncher },
+        { label: 'Yeni Launcher', accelerator: 'CmdOrCtrl+N', click: openLauncher },
         { label: 'Oyunu Yenile', accelerator: 'CmdOrCtrl+R', click: () => refresh(focusedGame()) },
         { type: 'separator' },
         { role: 'quit', label: 'Çık' },
@@ -225,8 +245,8 @@ function buildMenu() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', showLauncher);
-  app.on('activate', () => { if (!launcher && !games.size) showLauncher(); });
+  app.on('second-instance', () => { if (app.isReady()) openLauncher(); });
+  app.on('activate', () => { if (app.isReady()) showLauncher(); });
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(() => {
     session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => {
@@ -235,6 +255,6 @@ if (!app.requestSingleInstanceLock()) {
     // Oyun arka plandayken Mac uygulamayı yavaşlatmasın.
     powerSaveBlocker.start('prevent-app-suspension');
     buildMenu();
-    showLauncher();
+    if (!launchers.size) openLauncher();
   });
 }

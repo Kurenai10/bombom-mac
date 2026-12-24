@@ -127,9 +127,25 @@ async function run() {
     const p = img.toBitmap(); const i = (100 * img.getSize().width + 100) * 4;
     return p[i] > 200 && p[i + 1] < 60 && p[i + 2] < 60;
   });
+  await js(l, "document.getElementById('another').click()");
+  const second = () => BrowserWindow.getAllWindows().find((w) => w !== l && w.webContents.getURL().includes('launcher.html'));
+  await until('ikinci launcher açıldı', () => js(second(), "document.querySelector('#accounts strong').textContent==='ali'"));
+  const l2 = second();
+  await login(l2, 'ali', 'dogru &+ş');
+  await until('açık hesap ikinci kez açılmaz', () => js(l2, "document.getElementById('message').textContent==='Bu hesap zaten açık.'"));
+  await login(l2, 'veli', 'dogru &+ş');
+  await until('ikinci hesap giriş yaptı', () => js(l2, "!document.getElementById('serverForm').hidden"));
+  await js(l2, "document.getElementById('server').value='50233';document.getElementById('play').click()");
+  const bars = () => BrowserWindow.getAllWindows().filter((w) => w.webContents.getURL().includes('bar.html'));
+  await until('iki hesap aynı anda çiziyor', async () => {
+    if (bars().length !== 2) return false;
+    const shots = await Promise.all(bars().map((w) => w.getBrowserView().webContents.capturePage()));
+    return shots.every((img) => { const p = img.toBitmap(); const i = (100 * img.getSize().width + 100) * 4; return p[i] > 200 && p[i + 1] < 60 && p[i + 2] < 60; });
+  });
+  await shot(l2.webContents, 'ikinci.png');
   dialog.showMessageBox = async () => ({ response: 0 });
   await js(l, "document.querySelectorAll('#accounts button')[1].click()");
-  await until('hesap silindi', () => js(l, "document.querySelectorAll('#accounts li').length===0 && !document.getElementById('empty').hidden"));
+  await until('hesap silindi', () => js(l, "[...document.querySelectorAll('#accounts strong')].map(x=>x.textContent).join()==='veli'"));
 }
 
 server.listen(0, '127.0.0.1', () => app.whenReady().then(run)

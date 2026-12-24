@@ -73,7 +73,7 @@ add_zip(z, 'Electron.app/', 'Bombom.app/', skip={PLIST, 'Electron.app/Contents/R
 plist = plistlib.loads(z.read(PLIST))
 plist.pop('ElectronAsarIntegrity', None)
 plist.update(CFBundleName='Bombom', CFBundleDisplayName='Bombom', CFBundleIdentifier='com.kurenai.bombom-mac',
-             CFBundleShortVersionString='1.0.0', CFBundleVersion='1.0.0', CFBundleIconFile='bombom.icns')
+             CFBundleShortVersionString='1.1.0', CFBundleVersion='1.1.0', CFBundleIconFile='bombom.icns')
 file('Bombom.app/Contents/Info.plist', plistlib.dumps(plist))
 add_zip(zipfile.ZipFile(io.BytesIO(client)), FLASH, RES + 'PepperFlashPlayer.plugin/')
 icns = io.BytesIO()

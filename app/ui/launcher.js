@@ -97,4 +97,8 @@ $('back').onclick = () => {
   step(false);
 };
 
+$('another').onclick = () => call('newLauncher').catch((e) => message(e.message));
+// Başka launcher'da kaydedilen hesaplar burada da görünsün.
+window.onfocus = () => showAccounts().catch((e) => message(e.message));
+
 showAccounts().catch((e) => message(e.message));

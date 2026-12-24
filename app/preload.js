@@ -10,6 +10,7 @@ if (window.location.protocol === 'file:') {
     login: call('login'),
     remove: call('remove'),
     play: call('play'),
+    newLauncher: call('new-launcher'),
     refresh: () => ipcRenderer.send('refresh'),
     onStatus: (fn) => { ipcRenderer.on('status', (e, text) => fn(text)); },
   });
